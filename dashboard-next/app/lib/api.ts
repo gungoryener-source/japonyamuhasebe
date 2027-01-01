@@ -360,7 +360,13 @@ export const PASSWORD_MIN = 10;
 export const PASSWORD_MAX = 128;
 
 export const CATEGORIES = ["売上高", "旅費交通費", "消耗品費", "会議費", "接待交際費", "通信費", "地代家賃", "水道光熱費",
-  "外注工賃", "新聞図書費", "広告宣伝費", "支払手数料", "雑費"];
+  "外注工賃", "新聞図書費", "広告宣伝費", "支払手数料",
+  "車両費", "燃料費", "修繕費", "リース料", "廃棄物処分費", "荷造運賃", "損害保険料", "租税公課",
+  "福利厚生費", "給料賃金", "利子割引料", "貸倒金", "雑費"];
+/** 原則として課税仕入れにならない科目（bot/api.py NON_TAX_CATEGORIES と同じ）→ 税率の既定は対象外 */
+export const NON_TAX_CATEGORIES = ["損害保険料", "租税公課", "給料賃金", "利子割引料", "貸倒金"];
+export const rateForCategory = (next: string, prev: string, rate: number) =>
+  NON_TAX_CATEGORIES.includes(next) ? 0 : NON_TAX_CATEGORIES.includes(prev) && rate === 0 ? 10 : rate;
 export const EXPENSE_CATEGORIES = CATEGORIES.filter((c) => c !== "売上高");
 
 /** Asia/Tokyo bugünü (YYYY-MM-DD) */

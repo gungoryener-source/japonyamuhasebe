@@ -128,6 +128,9 @@ PHRASES: dict[str, tuple[str, str]] = {
     "」を取り消しました": ("」 geri alındı", "」 was undone"),
     "変更する記録がありません": ("Değiştirilecek kayıt yok", "No record to change"),
     "」の勘定科目を選んでください": ("」 için hesap kalemini (勘定科目) seçin", "」: choose an account title (勘定科目)"),
+    "ボタンにない科目は「科目:修繕費」のように送ってください。": (
+        "Düğmelerde olmayan kalemi 「科目:修繕費」 gibi yazıp gönderin.",
+        "For a title without a button, send e.g. 「科目:修繕費」."),
     "変更できませんでした（経費の記録と一覧の科目のみ変更できます）": (
         "Değiştirilemedi (yalnızca gider kayıtları ve listedeki kalemler)",
         "Could not change (only expense records and listed titles)"),

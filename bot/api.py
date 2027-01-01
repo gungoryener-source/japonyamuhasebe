@@ -42,7 +42,19 @@ YM = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 APPORTIONABLE = ("地代家賃", "水道光熱費", "通信費", "消耗品費", "旅費交通費", "接待交際費", "雑費")
 CATEGORIES = ["売上高", "旅費交通費", "消耗品費", "会議費", "接待交際費", "通信費", "地代家賃", "水道光熱費",
-              "外注工賃", "新聞図書費", "広告宣伝費", "支払手数料", "雑費"]
+              "外注工賃", "新聞図書費", "広告宣伝費", "支払手数料",
+              # T-083: 決算書の固定科目 + 建設・解体業でよく使う任意科目（減価償却費は固定資産台帳から入るため含めない）
+              "車両費", "燃料費", "修繕費", "リース料", "廃棄物処分費", "荷造運賃", "損害保険料", "租税公課",
+              "福利厚生費", "給料賃金", "利子割引料", "貸倒金", "雑費"]
+# 原則として課税仕入れにならない科目 → 税率の既定は「対象外」(0)。利用者は変更できる。根拠: docs/TAX_RULES.md §1
+NON_TAX_CATEGORIES = ("損害保険料", "租税公課", "給料賃金", "利子割引料", "貸倒金")
+
+
+def rate_for_category(new: str, old: str, rate: int) -> int:
+    """科目変更後の税率: 対象外の科目へ → 0、対象外の科目から戻す → 10、それ以外は変えない。"""
+    if new in NON_TAX_CATEGORIES:
+        return 0
+    return 10 if old in NON_TAX_CATEGORIES and rate == 0 else rate
 
 
 def _admin_ok(key: str) -> bool:
@@ -678,7 +690,7 @@ def bank_confirm(tx_id: int, body: ConfirmIn, p: dict = Depends(writer_principal
     if body.book and category not in cpmod.TRANSFER_CATEGORIES:
         if not category:
             raise HTTPException(400, "勘定科目を選んでください")
-        rate = body.rate if body.rate is not None else (0 if category == "受取利息" else 10)
+        rate = body.rate if body.rate is not None else (0 if category == "受取利息" or category in NON_TAX_CATEGORIES else 10)
         if rate not in (10, 8, 0):
             raise HTTPException(400, "rate must be 10, 8 or 0")
         amount = abs(int(t["amount"]))

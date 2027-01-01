@@ -3,7 +3,7 @@
 /** 銀行連携 — 入出金明細CSVの取込・請求書との自動消込・口座振替の経費登録 */
 import { useRef, useState } from "react";
 import { ArrowRightLeft, CircleCheck, FileUp, LoaderCircle } from "lucide-react";
-import { api, EXPENSE_CATEGORIES, type ApiBankTx, type ApiSuggestion } from "../lib/api";
+import { api, EXPENSE_CATEGORIES, rateForCategory, type ApiBankTx, type ApiSuggestion } from "../lib/api";
 import { AppShell, useShell } from "../components/shell";
 import { Badge, Btn, Card, Empty, Field, inputCls, ReadOnlyNote, selectCls, Stat, yen } from "../components/ui";
 import { useLoad } from "../components/useLoad";
@@ -197,7 +197,7 @@ function ExpenseAction({ desc, onSave }: { desc: string; onSave: (category: stri
   if (!open) return <Btn onClick={() => setOpen(true)}>{T("経費に登録")}</Btn>;
   return (
     <span className="flex items-center gap-1">
-      <select value={cat} onChange={(e) => setCat(e.target.value)} className={selectCls + " h-7 w-28"} aria-label={T("勘定科目")}>
+      <select value={cat} onChange={(e) => { setRate(rateForCategory(e.target.value, cat, rate)); setCat(e.target.value); }} className={selectCls + " h-7 w-28"} aria-label={T("勘定科目")}>
         <option value="">{T("科目を選択")}</option>
         {EXPENSE_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
       </select>

@@ -2,6 +2,11 @@
 
 Biçim: `## YYYY-MM-DD HH:MM JST · <rol> · <görev>` + 3–6 satır: ne yapıldı, testler, sonraki adım/engeller.
 
+## 2027-01-01 18:10 JST · developer · T-083 gider kalemleri (ürün sahibi isteği)
+- 12 yeni kalem (API, panel, banka defteri, LINE `科目:` komutu). 減価償却費 eklenmedi: 固定資産台帳'dan gelir, çift sayılırdı.
+- 損害保険料・租税公課・給料賃金・利子割引料・貸倒金 seçilince 税率 対象外 olur (TAX_RULES §1, NTA). Banka defteri onayında da aynı (önceden %10 sayılıyordu).
+- Kapı: PR üzerindeki CI.
+
 ## 2027-01-01 17:25 JST · developer · sabit yıl (2026) düzeltmesi
 - `/entries/{user_id}` varsayılan yılı `store.today()` (JST); yeni test `test_entries_default_year_is_current_jst_year`.
 - Panel: 固定資産 yılı canlı modda seçilir (bu yıl + önceki 3 yıl); ana sayfadaki hızlı fatura formunun 支払期日 varsayılanı 翌月末 (`endOfNextMonthJST`, 請求書管理 ile ortak).
