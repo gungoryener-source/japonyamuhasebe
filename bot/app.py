@@ -60,7 +60,7 @@ app.add_middleware(SlowRequestMiddleware)
 # ---------------------------------------------------------------- DB (store.py)
 from store import MAX_ENTRY_AMOUNT, add_entry, get_lang, init_db, issue_token, last_entry, last_receipt_entries, month_summary, set_lang, undo_last, update_entry  # noqa: E402
 import i18n  # noqa: E402
-from api import router as api_router  # noqa: E402
+from api import CATEGORIES, rate_for_category, router as api_router  # noqa: E402
 
 init_db()
 
@@ -273,8 +273,10 @@ async def ocr_receipt(img: bytes, reader: str = "") -> list[dict] | dict:
 
 # ---------------------------------------------------------------- handlers
 QR_AFTER_SAVE = ("取消", "科目変更", "税率8%", "税率10%", "合計", "📷 レシート")
-EXP_CATEGORIES = ("旅費交通費", "消耗品費", "会議費", "接待交際費", "通信費", "地代家賃", "水道光熱費",
-                  "外注工賃", "新聞図書費", "広告宣伝費", "支払手数料", "雑費")
+EXP_CATEGORIES = tuple(c for c in CATEGORIES if c != "売上高")
+# LINE の quickReply は13個まで。ボタンにない科目は「科目:車両費」と文字で送る（T-083）
+QUICK_CATEGORIES = ("旅費交通費", "消耗品費", "会議費", "接待交際費", "通信費", "地代家賃", "水道光熱費",
+                    "外注工賃", "車両費", "燃料費", "廃棄物処分費", "支払手数料", "雑費")
 HELP = i18n.HELP_JA  # tek kaynak: çeviri bu metni anahtar olarak kullanır
 
 
@@ -375,15 +377,17 @@ def _respond_ja(user_id: str, t: str, source: str) -> tuple[str, Options]:
         last = last_entry(user_id)
         if not last:
             return "変更する記録がありません", []
-        return (f"「{last['store']} {yen(last['amount'])}」の勘定科目を選んでください",
-                [(c, f"科目:{c}") for c in EXP_CATEGORIES[:13]])
+        return (f"「{last['store']} {yen(last['amount'])}」の勘定科目を選んでください\n"
+                "ボタンにない科目は「科目:修繕費」のように送ってください。",
+                [(c, f"科目:{c}") for c in QUICK_CATEGORIES])
     m = re.match(r"^科目[:：](.+)$", t)
     if m:
         cat = m.group(1).strip()
         last = last_entry(user_id)
         if not last or last["kind"] != "exp" or cat not in EXP_CATEGORIES:
             return "変更できませんでした（経費の記録と一覧の科目のみ変更できます）", []
-        e = update_entry(user_id, last["id"], actor="LINE", category=cat)
+        e = update_entry(user_id, last["id"], actor="LINE", category=cat,
+                         rate=rate_for_category(cat, last["category"], int(last["rate"])))
         return saved_text(_as_entry(e)).replace("登録しました", "変更しました"), opts(*QR_AFTER_SAVE)
     m = re.match(r"^税率\s*(8|10)\s*[%％]$", t)
     if m:

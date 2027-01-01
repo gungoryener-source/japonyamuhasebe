@@ -3,7 +3,7 @@
 /** 経費精算 — 領収書アップロード（OCR）・手入力・電子帳簿保存法の検索・修正/削除 */
 import { useEffect, useRef, useState } from "react";
 import { Camera, History, Image as ImageIcon, LoaderCircle, Plus, Search, Trash2, Upload } from "lucide-react";
-import { api, CATEGORIES, EXPENSE_CATEGORIES, openBlob, todayJST, type ApiAuditRow, type ApiEntry, type EntryDraft } from "../lib/api";
+import { api, CATEGORIES, EXPENSE_CATEGORIES, openBlob, rateForCategory, todayJST, type ApiAuditRow, type ApiEntry, type EntryDraft } from "../lib/api";
 import { DEMO_ENTRIES } from "../lib/demo";
 import { AppShell, useShell } from "../components/shell";
 import { Badge, Btn, Card, creditRatio, cx, Empty, Field, inputCls, ReadOnlyNote, registrationOk, selectCls, Stat, yen } from "../components/ui";
@@ -149,7 +149,7 @@ function Expenses() {
                     <td className="whitespace-nowrap px-4 py-1.5 font-mono text-slate-500 tabular">{r.d.replaceAll("-", "/")}</td>
                     <td className="max-w-[200px] truncate px-2 py-1.5 text-slate-700">{r.store}</td>
                     <td className="px-2 py-1.5">
-                      <select value={r.category} onChange={(e) => patch(r, { category: e.target.value })} aria-label={T("勘定科目")} disabled={!canEdit}
+                      <select value={r.category} onChange={(e) => patch(r, { category: e.target.value, rate: rateForCategory(e.target.value, r.category, r.rate) })} aria-label={T("勘定科目")} disabled={!canEdit}
                         className="rounded border border-transparent bg-transparent py-0.5 text-xs hover:border-slate-200">
                         {(r.kind === "inc" ? ["売上高"] : EXPENSE_CATEGORIES).map((c) => <option key={c}>{c}</option>)}
                       </select>
@@ -222,12 +222,12 @@ function DraftEditor({ d, onChange }: { d: EntryDraft; onChange: (d: EntryDraft)
       <Field label={T("取引先")} className="sm:col-span-2"><input value={d.store} onChange={(e) => onChange({ ...d, store: e.target.value })} className={inputCls} placeholder={T("店名・会社名")} /></Field>
       <Field label={T("金額（税込）")}><input value={d.amount || ""} onChange={(e) => onChange({ ...d, amount: Number(e.target.value.replace(/\D/g, "")) || 0 })} inputMode="numeric" className={inputCls + " text-right font-mono"} placeholder="1,100" /></Field>
       <Field label={T("区分")}>
-        <select value={d.kind} onChange={(e) => { const kind = e.target.value as "inc" | "exp"; onChange({ ...d, kind, category: kind === "inc" ? "売上高" : (d.category === "売上高" ? "消耗品費" : d.category) }); }} className={selectCls}>
+        <select value={d.kind} onChange={(e) => { const kind = e.target.value as "inc" | "exp"; const category = kind === "inc" ? "売上高" : (d.category === "売上高" ? "消耗品費" : d.category); onChange({ ...d, kind, category, rate: rateForCategory(category, d.category, d.rate) }); }} className={selectCls}>
           <option value="exp">{T("経費")}</option><option value="inc">{T("売上")}</option>
         </select>
       </Field>
       <Field label={T("勘定科目")}>
-        <select value={d.category} onChange={(e) => onChange({ ...d, category: e.target.value })} className={selectCls}>
+        <select value={d.category} onChange={(e) => onChange({ ...d, category: e.target.value, rate: rateForCategory(e.target.value, d.category, d.rate) })} className={selectCls}>
           {(d.kind === "inc" ? ["売上高"] : CATEGORIES.filter((c) => c !== "売上高")).map((c) => <option key={c}>{c}</option>)}
         </select>
       </Field>
