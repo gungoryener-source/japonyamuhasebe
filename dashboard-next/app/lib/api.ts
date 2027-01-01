@@ -365,6 +365,11 @@ export const EXPENSE_CATEGORIES = CATEGORIES.filter((c) => c !== "売上高");
 
 /** Asia/Tokyo bugünü (YYYY-MM-DD) */
 export const todayJST = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
+/** 翌月末（YYYY-MM-DD, Asia/Tokyo）— 請求書の支払期日の既定値（月末締め翌月末払い） */
+export const endOfNextMonthJST = () => {
+  const d = new Date(todayJST() + "T00:00:00");
+  return new Date(d.getFullYear(), d.getMonth() + 2, 0).toLocaleDateString("sv-SE");
+};
 
 /** "2026-10" → "10月" */
 export const monthLabel = (ym: string) => `${Number(ym.slice(5, 7))}月`;

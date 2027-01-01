@@ -6,7 +6,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, ApiError, getToken, monthLabel, setToken, type ApiInvoice } from "./lib/api";
+import { endOfNextMonthJST, api, ApiError, getToken, monthLabel, setToken, type ApiInvoice } from "./lib/api";
 import {
   compute, KANI_LABEL, KANI_RATIO, METHOD_LABEL, methodUnavailable, settle, TRANSITIONAL_CREDIT, transitionalBreakdown,
   type Method, type Purchase, type Sale, type Transitional,
@@ -519,11 +519,11 @@ function InvoiceDrawer({ open, onClose, onCreate }: { open: boolean; onClose: ()
   const [client, setClient] = useState("");
   const [amount, setAmount] = useState("");
   const [rate, setRate] = useState<10 | 8>(10);
-  const [due, setDue] = useState("2026-12-31");
+  const [due, setDue] = useState(endOfNextMonthJST);
   const gross = Number(amount.replace(/,/g, "")) || 0;
   const tax = taxIn(gross, rate);
 
-  useEffect(() => { if (open) { setClient(""); setAmount(""); setRate(10); } }, [open]);
+  useEffect(() => { if (open) { setClient(""); setAmount(""); setRate(10); setDue(endOfNextMonthJST()); } }, [open]);
   if (!open) return null;
 
   const submit = (e: React.FormEvent) => {

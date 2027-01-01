@@ -3,7 +3,7 @@
 /** 請求書管理 — 適格請求書の一覧・作成（複数明細・税率別集計）・入金消込・PDF */
 import { useMemo, useState } from "react";
 import { FileDown, Plus, Search, Trash2 } from "lucide-react";
-import { api, openBlob, todayJST, type ApiInvoice } from "../lib/api";
+import { api, endOfNextMonthJST, openBlob, todayJST, type ApiInvoice } from "../lib/api";
 import { MOCK } from "../lib/demo";
 import { AppShell, useShell } from "../components/shell";
 import { Badge, Btn, Card, Empty, Field, inputCls, selectCls, Stat, cx, yen } from "../components/ui";
@@ -165,13 +165,9 @@ function Invoices() {
 function CreateInvoice({ onClose, onCreated }: { onClose: () => void; onCreated: (r: Row) => void }) {
   const { live, company, toast } = useShell();
   const today = todayJST();
-  const endOfNextMonth = (() => {
-    const d = new Date(today + "T00:00:00");
-    return new Date(d.getFullYear(), d.getMonth() + 2, 0).toLocaleDateString("sv-SE");
-  })();
   const [client, setClient] = useState("");
   const [issued, setIssued] = useState(today);
-  const [due, setDue] = useState(endOfNextMonth);   // 月末締め翌月末払い
+  const [due, setDue] = useState(endOfNextMonthJST);   // 月末締め翌月末払い
   const [lines, setLines] = useState<Line[]>([{ name: "", qty: "1", unit_price: "", rate: 10 }]);
   const [busy, setBusy] = useState(false);
 
