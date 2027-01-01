@@ -669,10 +669,12 @@ async def callback(request: Request, bg: BackgroundTasks,
 
 
 @app.get("/entries/{user_id}")
-def entries(user_id: str, year: str = "2026", x_admin_key: str = Header(default="")):
-    """Kayıt listesi (geçici: yalnızca ADMIN_KEY ile; tenant API'si T-005)."""
+def entries(user_id: str, year: str | None = None, x_admin_key: str = Header(default="")):
+    """Kayıt listesi (geçici: yalnızca ADMIN_KEY ile; tenant API'si T-005). `year` yoksa Asia/Tokyo'ya göre bu yıl."""
     if not ADMIN_KEY or not hmac.compare_digest(x_admin_key.encode(), ADMIN_KEY.encode()):
         raise HTTPException(401, "admin key required")
+    if year is None:
+        year = str(_store.today().year)
     if not re.fullmatch(r"\d{4}", year):
         raise HTTPException(400, "year must be YYYY")
     from store import entries_in_range

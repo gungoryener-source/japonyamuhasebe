@@ -3,19 +3,19 @@
 /** 固定資産 — 固定資産台帳と減価償却費の計算（定額法・一括償却・少額減価償却資産の特例） */
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { api, type ApiAsset, type ApiAssetSchedule, type AssetDraft } from "../lib/api";
+import { api, todayJST, type ApiAsset, type ApiAssetSchedule, type AssetDraft } from "../lib/api";
 import { AppShell, useShell } from "../components/shell";
-import { Badge, Btn, Card, Empty, Field, inputCls, ReadOnlyNote, selectCls, Stat, yen } from "../components/ui";
+import { Badge, Btn, Card, cx, Empty, Field, inputCls, ReadOnlyNote, selectCls, Stat, yen } from "../components/ui";
 import { useLoad } from "../components/useLoad";
 import { T } from "../lib/i18n";
 
 type Data = { assets: ApiAsset[]; schedule: ApiAssetSchedule };
-const YEAR = 2026;
+const DEMO_YEAR = 2026; // demo verisinin yılı; canlı modda yıl seçilir
 
 const DEMO: Data = {
   assets: [{ id: 1, name: "ノートPC", acquired: "2026-07-10", in_service: "2026-07-10", cost: 500_000, life: 4, method: "straight", business_pct: 100 }],
   schedule: {
-    year: YEAR, total_ordinary: 62_500, total_expense: 62_500, unverified: ["depreciation.rate_rule"],
+    year: DEMO_YEAR, total_ordinary: 62_500, total_expense: 62_500, unverified: ["depreciation.rate_rule"],
     rows: [{ asset_id: 1, name: "ノートPC", method: "straight", cost: 500_000, life: 4, rate_permille: 250, months: 6, ordinary: 62_500, business_pct: 100, expense: 62_500, book_end: 437_500 }],
     warnings: ["これは帳簿データからの計算結果です。申告前に税理士・税務署に確認してください。"],
   },
@@ -34,8 +34,12 @@ export default function AssetsPage() {
 
 function Assets() {
   const { mode, live, toast, canEdit } = useShell();
+  const thisYear = Number(todayJST().slice(0, 4));
+  const [picked, setPicked] = useState<number | null>(null);
+  const year = live ? picked ?? thisYear : DEMO_YEAR;
+  const years = live ? Array.from({ length: 4 }, (_, i) => thisYear - i) : [DEMO_YEAR];
   const { data, setData, loading, reload } = useLoad<Data>(
-    mode, async () => { const [assets, schedule] = await Promise.all([api.assets(), api.assetSchedule(YEAR)]); return { assets, schedule }; }, DEMO);
+    mode, async () => { const [assets, schedule] = await Promise.all([api.assets(), api.assetSchedule(year)]); return { assets, schedule }; }, DEMO, [year]);
   const [f, setF] = useState<AssetDraft>(EMPTY);
   const [err, setErr] = useState("");
   const s = data.schedule;
@@ -64,9 +68,19 @@ function Assets() {
 
   return (
     <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-bold text-slate-600">{T("対象年分")}</span>
+        {years.map((y) => (
+          <button key={y} type="button" onClick={() => setPicked(y)} disabled={loading} aria-pressed={year === y}
+            className={cx("rounded-full px-3 py-1 text-xs ring-1 ring-inset", year === y ? "bg-navy text-white ring-navy" : "text-slate-500 ring-slate-200 hover:bg-slate-50")}>
+            {y}{T("年分")}
+          </button>
+        ))}
+      </div>
+
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label={T("登録資産")} value={T("{a} 件", { a: data.assets.length })} />
-        <Stat label={T("{a}年 普通償却費", { a: YEAR })} value={yen(s.total_ordinary)} />
+        <Stat label={T("{a}年 普通償却費", { a: s.year })} value={yen(s.total_ordinary)} />
         <Stat label={T("必要経費算入額")} value={yen(s.total_expense)} tone="ok" />
         <Stat label={T("未償却残高")} value={yen(s.rows.reduce((t, r) => t + r.book_end, 0))} />
       </div>
@@ -98,7 +112,7 @@ function Assets() {
         </Card>
 
         <Card title="減価償却費の計算" en="Depreciation Schedule" className="lg:col-span-2"
-          right={<span className="text-[11px] text-slate-400">{T("{a}年分", { a: YEAR })}</span>}>
+          right={<span className="text-[11px] text-slate-400">{T("{a}年分", { a: s.year })}</span>}>
           {loading && <p className="text-xs text-slate-400">{T("読み込み中…")}</p>}
           {s.rows.length === 0 ? <Empty>{T("この年に償却する資産はありません。")}</Empty> : (
             <div className="-mx-4 overflow-x-auto">

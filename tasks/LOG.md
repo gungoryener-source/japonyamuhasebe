@@ -2,6 +2,11 @@
 
 Biçim: `## YYYY-MM-DD HH:MM JST · <rol> · <görev>` + 3–6 satır: ne yapıldı, testler, sonraki adım/engeller.
 
+## 2027-01-01 17:25 JST · developer · sabit yıl (2026) düzeltmesi
+- `/entries/{user_id}` varsayılan yılı `store.today()` (JST); yeni test `test_entries_default_year_is_current_jst_year`.
+- Panel: 固定資産 yılı canlı modda seçilir (bu yıl + önceki 3 yıl); ana sayfadaki hızlı fatura formunun 支払期日 varsayılanı 翌月末 (`endOfNextMonthJST`, 請求書管理 ile ortak).
+- Kapı: PR üzerindeki CI (yerelde bağımlılıklar kurulu değildi).
+
 ## 2026-11-09 13:10 JST · developer · T-067 e-Tax 青色申告決算書 eşleme (Q-19 onaylı)
 - Ürün sahibi 3 CAB'i (項番7/9/19) yükledi; çıkarıp inceledim: 青色申告決算書(一般用) = **KOA210 v11.0**, 手続 **RKO0010** (XSD RKO0010-250), 申告書B = KOA020 v23.0. `docs/ETAX_MAPPING.md`: /pl 科目 ↔ AMF tag, 月別, 減価償却 sütunları, hesaplı alanlar, desteklenmeyenler (貸借対照表 vb.). Dosyalar depoya konmadı.
 - Açık: 項番8 帳票間連動 ve 2027 taslağı indirilmedi; 月別 仕入 tag'leri örüntüden (T-068'de XSD ile doğrula).

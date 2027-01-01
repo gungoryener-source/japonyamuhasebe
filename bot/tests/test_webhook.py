@@ -56,6 +56,22 @@ def test_entries_requires_admin_key(bot):
     assert c.get("/entries/U1?year=20%25", headers={"X-Admin-Key": "test-admin"}).status_code == 400
 
 
+def test_entries_default_year_is_current_jst_year(bot, monkeypatch):
+    """Yıl verilmezse sabit bir yıl değil, içinde bulunulan yıl (store.today, JST) kullanılır."""
+    from datetime import date
+
+    import store
+    asked = []
+    monkeypatch.setattr(store, "entries_in_range", lambda uid, start, end: asked.append((start, end)) or [])
+    c, h = TestClient(bot.app), {"X-Admin-Key": "test-admin"}
+    for day in (date(2026, 12, 31), date(2027, 1, 1), date(2031, 6, 1)):
+        monkeypatch.setattr(store, "today", lambda day=day: day)
+        assert c.get("/entries/U1", headers=h).status_code == 200
+        assert asked[-1] == (f"{day.year}-01-01", f"{day.year}-12-31")
+    assert c.get("/entries/U1?year=2025", headers=h).status_code == 200
+    assert asked[-1] == ("2025-01-01", "2025-12-31")
+
+
 def test_saved_text_transitional_ratio(bot):
     base = {"store": "店", "amount": 1100, "category": "雑費", "rate": 10, "kind": "exp", "invoice_no": ""}
     assert "控除80%" in bot.saved_text({**base, "date": "2026-09-30"})
