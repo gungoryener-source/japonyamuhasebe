@@ -1,0 +1,18 @@
+# Panel (statik Next.js) + Caddy (HTTPS). Bağlam: dashboard-next/
+FROM node:22-slim AS build
+WORKDIR /src
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+ARG NEXT_PUBLIC_API_BASE
+ARG NEXT_PUBLIC_LINE_ADD_URL
+ARG NEXT_PUBLIC_LEGAL_SELLER
+ARG NEXT_PUBLIC_LEGAL_MANAGER
+ARG NEXT_PUBLIC_LEGAL_ADDRESS
+ARG NEXT_PUBLIC_LEGAL_PHONE
+ARG NEXT_PUBLIC_LEGAL_EMAIL
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN npm run build
+
+FROM caddy:2
+COPY --from=build /src/out /srv/panel

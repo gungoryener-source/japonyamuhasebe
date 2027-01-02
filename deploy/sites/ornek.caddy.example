@@ -1,0 +1,8 @@
+# Aynı sunucuya başka bir site: dosyaları /srv/sites/<ad>/ altına koy, bu dosyayı <ad>.caddy adıyla kopyala,
+# alan adının A kaydını sunucuya yönlendir, sonra: sudo bash deploy/update.sh
+# Yalnızca statik siteler içindir. WordPress'i muhasebe verisiyle aynı sunucuya kurma (docs/SAKURA.md).
+ornek.com, www.ornek.com {
+	root * /srv/sites/ornek
+	encode zstd gzip
+	file_server
+}

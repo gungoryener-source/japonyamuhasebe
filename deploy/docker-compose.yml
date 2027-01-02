@@ -1,0 +1,75 @@
+# Sakura VPS kurulumu (docs/SAKURA.md). Çalıştırma: sudo bash deploy/update.sh
+name: japonyamuhasebe
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tegaru
+      POSTGRES_DB: tegaru
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?deploy/.env içinde POSTGRES_PASSWORD yok}
+    volumes:
+      - pgdata:/var/lib/postgresql   # postgres:18+ alt klasörü kendisi açar
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tegaru -d tegaru"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # port yayınlanmaz: veritabanına yalnızca bu ağdaki servisler erişir
+
+  bot:
+    build: ../bot
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: "10000"
+      DATABASE_URL: postgresql://tegaru:${POSTGRES_PASSWORD}@db:5432/tegaru
+      PANEL_URL: https://app.${DOMAIN:?deploy/.env içinde DOMAIN yok}
+      CORS_ORIGINS: https://app.${DOMAIN}
+      RATE_LIMIT_PROXY_HOPS: "1"     # önde yalnızca Caddy var; istemcinin gönderdiği XFF'i ezer
+      RENDER_GIT_COMMIT: ${GIT_COMMIT:-}
+    volumes:
+      - receipts:/app/receipts       # fiş görselleri (STORAGE_* boşken) — yayınlarda silinmez
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:10000/"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  web:
+    build:
+      context: ../dashboard-next
+      dockerfile: ../deploy/web.Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE: https://api.${DOMAIN}
+        NEXT_PUBLIC_LINE_ADD_URL: ${NEXT_PUBLIC_LINE_ADD_URL:-}
+        NEXT_PUBLIC_LEGAL_SELLER: ${NEXT_PUBLIC_LEGAL_SELLER:-}
+        NEXT_PUBLIC_LEGAL_MANAGER: ${NEXT_PUBLIC_LEGAL_MANAGER:-}
+        NEXT_PUBLIC_LEGAL_ADDRESS: ${NEXT_PUBLIC_LEGAL_ADDRESS:-}
+        NEXT_PUBLIC_LEGAL_PHONE: ${NEXT_PUBLIC_LEGAL_PHONE:-}
+        NEXT_PUBLIC_LEGAL_EMAIL: ${NEXT_PUBLIC_LEGAL_EMAIL:-}
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./sites:/etc/caddy/sites:ro   # diğer web siteleri: deploy/sites/ornek.caddy.example
+      - /srv/sites:/srv/sites:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - bot
+
+volumes:
+  pgdata:
+  receipts:
+  caddy_data:
+  caddy_config:

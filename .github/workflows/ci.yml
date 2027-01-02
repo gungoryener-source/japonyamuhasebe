@@ -96,3 +96,16 @@ jobs:
           name: playwright-traces
           path: dashboard-next/test-results/
           retention-days: 7
+  sakura:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sakura kurulumu (deploy/) — kurulum, yedek, geri yükleme, Render'dan taşıma
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends restic
+          install -m 600 deploy/.env.example deploy/.env
+          sed -i 's/^DOMAIN=.*/DOMAIN=localhost/' deploy/.env
+          for k in POSTGRES_PASSWORD ADMIN_KEY WHATSAPP_VERIFY_TOKEN RESTIC_PASSWORD; do
+            sed -i "s/^$k=.*/$k=$(openssl rand -hex 24)/" deploy/.env
+          done
+          sudo CI=true bash deploy/smoke_test.sh
