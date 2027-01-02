@@ -179,6 +179,20 @@ export type ApiBankTx = {
 };
 export type ApiSuggestion = { tx_id: number; invoice_no: string; client: string; amount: number; date: string };
 export type ApiPL = { year: number; revenue: number; expenses: { category: string; amount: number }[]; expenses_total: number; income_before_blue: number; note: string };
+/** T-084: 月次損益計算書 */
+export type ApiMonthlyLine = { label: string; amounts: number[]; total: number; no_evidence: number[]; business_pct?: number };
+type ApiCount = { count: number; amount: number };
+export type ApiMonthlyPL = {
+  start: string; end: string; months: string[]; fiscal_start_month: number;
+  sales: ApiMonthlyLine[]; outsourcing: ApiMonthlyLine[]; expenses: ApiMonthlyLine[]; other_income: ApiMonthlyLine[];
+  totals: Record<"sales" | "outsourcing" | "gross" | "expenses" | "operating" | "other_income" | "profit", { amounts: number[]; total: number }>;
+  checks: {
+    no_evidence: ApiCount; bank_in: ApiCount; bank_out: ApiCount; empty_months: string[];
+    bank_rows: { id: number; date: string; description: string; amount: number }[];
+    duplicates: { count: number; rows: { date: string; kind: "inc" | "exp"; amount: number; store: string; count: number; ids: number[] }[] };
+  };
+  note: string;
+};
 export type ApiIncomeTax = {
   year: number; revenue: number; expenses: number; business_income: number; blue_deduction: number; basic_deduction: number;
   taxable: number; base_tax: number; reconstruction: number; total: number; disclaimer: string;
@@ -268,6 +282,12 @@ export const api = {
   bankToEntry: (tx_id: number, category: string, rate: number) =>
     call<ApiEntry>(`/bank/${tx_id}/entry`, { method: "POST", body: JSON.stringify({ category, rate }) }),
   pl: (year: number) => call<ApiPL>(`/pl?year=${year}`),
+  /** T-084: start = 会計年度の開始月 YYYY-MM（省略時は帳簿の設定） */
+  monthlyPl: (start?: string) => call<ApiMonthlyPL>(`/pl/monthly${qs({ start })}`),
+  monthlyPlXlsx: (start: string) => fetchBlob(`/reports/monthly-pl.xlsx${qs({ start })}`),
+  fiscalStartPut: (month: number) => call<{ fiscal_start_month: number }>("/settings/fiscal-start", { method: "PUT", body: JSON.stringify({ month }) }),
+  /** T-085: 1か月分の領収書画像 ZIP */
+  receiptsZip: (month: string) => fetchBlob(`/reports/receipts.zip${qs({ month })}`),
   incomeTax: (year: number, p: { blue?: number; social_insurance?: number; other_deductions?: number }) => call<ApiIncomeTax>(`/tax/income${qs({ year, ...p })}`),
   consumption: (year: number, method = "honsoku", kani_type?: number) => call<ApiTax>(`/tax/consumption${qs({ year, method, kani_type })}`),
   consumptionReturn: (year: number, method = "honsoku", kani_type?: number, purchase_calc = "warimodoshi") =>

@@ -25,8 +25,10 @@ import counterparties as cpmod
 import deletion
 import export
 import invoices as inv_mod
+import monthly_pl
 import passbook
 import ratelimit
+import receipt_zip
 import reports
 import slips
 import store
@@ -1047,6 +1049,53 @@ def profit_and_loss(year: int = Query(..., ge=2023, le=2035), uid: str = Depends
             "expenses": [{"category": k, "amount": v} for k, v in sorted(by_cat.items(), key=lambda x: -x[1])],
             "expenses_total": expenses, "income_before_blue": revenue - expenses,
             "note": "税込経理（消費税込みの金額）で集計しています。"}
+
+
+# ---------------------------------------------------------------- 月次損益計算書 (T-084)
+def _monthly(uid: str, start: str | None) -> tuple[dict, list[dict]]:
+    start = start or monthly_pl.default_start(store.get_profile(uid), store.today())
+    if not YM.match(start) or not 2023 <= int(start[:4]) <= 2035:
+        raise HTTPException(400, "start must be YYYY-MM (2023–2035)")
+    return monthly_pl.collect(uid, start, _assets_of(uid), CATEGORIES)
+
+
+@router.get("/pl/monthly")
+def pl_monthly(start: str | None = None, uid: str = Depends(current_user)):
+    """科目 × 12か月の損益。start = 開始月 YYYY-MM（省略時は今日を含む会計年度）。"""
+    return _monthly(uid, start)[0]
+
+
+@router.get("/reports/monthly-pl.xlsx")
+def pl_monthly_xlsx(start: str | None = None, uid: str = Depends(current_user)):
+    res, rows = _monthly(uid, start)
+    body = monthly_pl.render_xlsx(res, rows, store.get_profile(uid))
+    return Response(body, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="monthly-pl-{res["start"]}-{res["end"]}.xlsx"'})
+
+
+class FiscalStartIn(BaseModel):
+    month: int = Field(..., ge=1, le=12)
+
+
+@router.put("/settings/fiscal-start")
+def fiscal_start_put(body: FiscalStartIn, uid: str = Depends(writer_user)):
+    """会計年度の開始月（帳簿ごと）。"""
+    return {"fiscal_start_month": store.save_profile(uid, fiscal_start_month=body.month)["fiscal_start_month"]}
+
+
+@router.get("/reports/receipts.zip")
+async def receipts_zip(month: str = Query(...), uid: str = Depends(current_user)):
+    """T-085: 1か月分の領収書画像。日付フォルダー＋「日付 金額-科目-取引先」のファイル名。"""
+    if not YM.match(month):
+        raise HTTPException(400, "month must be YYYY-MM")
+    try:
+        body, n, missing = await receipt_zip.build(uid, month)
+    except receipt_zip.TooMany as ex:
+        raise HTTPException(413, f"画像が多すぎます（{ex.args[0]}枚）。1回に出力できるのは{receipt_zip.MAX_IMAGES}枚までです。")
+    if not n and not missing:
+        raise HTTPException(404, "この月に領収書の画像はありません。")
+    return Response(body, media_type="application/zip",
+                    headers={"Content-Disposition": f'attachment; filename="receipts-{month}.zip"'})
 
 
 # ---------------------------------------------------------------- 固定資産台帳 (T-074)

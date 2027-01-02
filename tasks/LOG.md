@@ -2,6 +2,13 @@
 
 Biçim: `## YYYY-MM-DD HH:MM JST · <rol> · <görev>` + 3–6 satır: ne yapıldı, testler, sonraki adım/engeller.
 
+## 2027-01-02 21:10 JST · developer · T-084 月次損益計算書 + T-085 領収書 ZIP (ürün sahibi isteği)
+- `bot/monthly_pl.py`, `GET /pl/monthly`, `/reports/monthly-pl.xlsx`, `PUT /settings/fiscal-start`; `profiles.fiscal_start_month` (yalnızca ekleme). Panel: `/pl/` sayfası (ja/tr/en).
+- Kararlar: 家事按分 ve 減価償却 aylara kümülatif farkla dağıtılır → 1月 başlangıçta toplam `/pl` ile birebir. Excel'de formül yok (önizlemede boş görünmesin); metinler formül olarak çalışmaz.
+- T-085: `bot/receipt_zip.py`, aynı görselli satırlar tek dosya, en çok 500 görsel.
+- Açık: 減価償却 暦年 esaslı (法人 会計年度 için yaklaşık); bilanço (貸借対照表) yok, 複式 açılış bakiyeleri gerekir.
+- Kapı: PR üzerindeki CI.
+
 ## 2027-01-01 18:10 JST · developer · T-083 gider kalemleri (ürün sahibi isteği)
 - 12 yeni kalem (API, panel, banka defteri, LINE `科目:` komutu). 減価償却費 eklenmedi: 固定資産台帳'dan gelir, çift sayılırdı.
 - 損害保険料・租税公課・給料賃金・利子割引料・貸倒金 seçilince 税率 対象外 olur (TAX_RULES §1, NTA). Banka defteri onayında da aynı (önceden %10 sayılıyordu).

@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   Bell, Building2, Calculator, CreditCard, Check, ChevronDown, ChevronRight, CircleCheck, FileText, Home, Landmark, Package,
-  Eye, LoaderCircle, LogOut, Menu, Receipt, RefreshCw, Search, Settings, TriangleAlert, UserPlus, X, ClipboardCheck, BookOpenCheck, Plus } from "lucide-react";
+  Eye, LoaderCircle, LogOut, Menu, Receipt, RefreshCw, Search, Settings, TriangleAlert, UserPlus, X, ClipboardCheck, BookOpenCheck, Plus, Table2 } from "lucide-react";
 import { api, ApiError, getToken, replaceSession, setToken } from "../lib/api";
 import { canWrite, ledgerOptions, parseRole, ROLE_LABEL, type Ledger, type Role } from "../lib/team";
 import { MOCK, type Company } from "../lib/demo";
@@ -25,6 +25,7 @@ export const NAV = [
   { ja: "仕切書の確認", en: "Scrap Slips", icon: ClipboardCheck, href: "/slips/" },
   { ja: "通帳の確認", en: "Passbook", icon: BookOpenCheck, href: "/passbook/" },
   { ja: "銀行連携", en: "Bank Sync", icon: Landmark, href: "/bank/" },
+  { ja: "月次損益", en: "Monthly P/L", icon: Table2, href: "/pl/" },
   { ja: "固定資産", en: "Fixed Assets", icon: Package, href: "/assets/" },
   { ja: "確定申告 / 税務", en: "Tax Reporting", icon: Calculator, href: "/tax/" },
   { ja: "料金プラン", en: "Billing", icon: CreditCard, href: "/billing/" },

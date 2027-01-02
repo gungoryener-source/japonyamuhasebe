@@ -394,6 +394,8 @@ ADDED_COLUMNS: list[tuple[str, str, str, str]] = [
     ("bank_tx", "status", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
     ("bank_tx", "category", "TEXT NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"),
     ("bank_tx", "counterparty_id", "INTEGER", "BIGINT"),
+    # T-084: 会計年度の開始月（0 = 未設定: 個人 1月 / 法人 4月）
+    ("profiles", "fiscal_start_month", "INTEGER NOT NULL DEFAULT 0", "INTEGER NOT NULL DEFAULT 0"),
     # T-052: işlenen son Stripe olayının `created` zamanı (unix sn) — eski olaylar durumu ezmesin
     ("subscriptions", "last_event_created", "INTEGER NOT NULL DEFAULT 0", "BIGINT NOT NULL DEFAULT 0"),
     # T-041: 0 = defter sahibi / eski token; >0 = o hesabın ekip üyesi oturumu (rol ledger_members'tan)
@@ -713,18 +715,20 @@ def set_receipt_reader(user_id: str, reader: str) -> str:
 def get_profile(user_id: str) -> dict:
     with tx() as con:
         row = con.execute("SELECT * FROM profiles WHERE user_id=?", (user_id,)).fetchone()
-    return dict(row) if row else {"user_id": user_id, "business_name": "", "registration_no": "", "individual": 1}
+    return dict(row) if row else {"user_id": user_id, "business_name": "", "registration_no": "", "individual": 1,
+                               "fiscal_start_month": 0}
 
 
 def save_profile(user_id: str, **fields) -> dict:
     p = get_profile(user_id)
-    p.update({k: v for k, v in fields.items() if k in ("business_name", "registration_no", "individual")})
+    p.update({k: v for k, v in fields.items() if k in ("business_name", "registration_no", "individual", "fiscal_start_month")})
     with tx() as con:
         con.execute(
-            """INSERT INTO profiles(user_id,business_name,registration_no,individual,updated_at) VALUES(?,?,?,?,?)
+            """INSERT INTO profiles(user_id,business_name,registration_no,individual,updated_at,fiscal_start_month) VALUES(?,?,?,?,?,?)
                ON CONFLICT(user_id) DO UPDATE SET business_name=excluded.business_name,
-               registration_no=excluded.registration_no, individual=excluded.individual, updated_at=excluded.updated_at""",
-            (user_id, p["business_name"], p["registration_no"], int(p["individual"]), now()),
+               registration_no=excluded.registration_no, individual=excluded.individual, updated_at=excluded.updated_at,
+               fiscal_start_month=excluded.fiscal_start_month""",
+            (user_id, p["business_name"], p["registration_no"], int(p["individual"]), now(), int(p["fiscal_start_month"])),
         )
     return get_profile(user_id)
 
