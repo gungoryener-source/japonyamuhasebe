@@ -4,9 +4,11 @@ source "$(dirname "$0")/lib.sh"
 [[ "${CI:-}" == true ]] || die "yalnızca CI içindir"
 [[ "$(env_get DOMAIN)" == localhost ]] || die "DOMAIN=localhost olmalı"
 
-web() { curl -sk --noproxy '*' --resolve "$1:443:127.0.0.1" "https://$1$2" "${@:3}"; }
+web() { curl -sk --noproxy '*' --connect-to "$1:443:127.0.0.1:18443" "https://$1$2" "${@:3}"; }
 code() { web "$1" "$2" -o /dev/null -w '%{http_code}'; }
 check() { [[ "$2" == "$3" ]] && echo "ok   $1" || die "$1: beklenen '$3', gelen '$2'"; }
+# CI makinesinde 80/443 dolu olabilir
+export HTTP_PORT=18080 HTTPS_PORT=18443
 J='Content-Type: application/json'
 export BACKUP_DIR=/tmp/jm-backups
 rm -rf "$BACKUP_DIR"
