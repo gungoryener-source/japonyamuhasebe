@@ -51,6 +51,8 @@ AWS_ACCESS_KEY_ID="$(env_get BACKUP_S3_ACCESS_KEY)"
 AWS_SECRET_ACCESS_KEY="$(env_get BACKUP_S3_SECRET_KEY)"
 [[ -n "$RESTIC_PASSWORD" ]] || die "RESTIC_PASSWORD boş"
 
+restic() { timeout 3h /usr/bin/env restic "$@"; }   # ağ takılırsa sonsuza kadar bekleme
+
 # sıkıştırılmamış kopya: restic yalnızca değişen parçaları gönderir
 install -d -m 700 /var/lib/japonyamuhasebe
 gzip -dc "$out" >/var/lib/japonyamuhasebe/tegaru.sql

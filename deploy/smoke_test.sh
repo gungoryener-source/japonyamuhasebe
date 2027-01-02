@@ -31,7 +31,8 @@ dc exec -T bot sh -c 'echo gorsel > receipts/deneme.jpg'
 
 # S3 yerine geçen depo
 docker rm -f jm-s3 >/dev/null 2>&1 || true
-docker run -d --name jm-s3 -p 127.0.0.1:9100:8333 chrislusf/seaweedfs server -s3 -dir=/data >/dev/null
+docker run -d --name jm-s3 -p 127.0.0.1:9100:8080 --entrypoint sh rclone/rclone:1 \
+  -c 'mkdir -p /data/yedek && exec rclone serve s3 --auth-key any,any --addr :8080 /data' >/dev/null
 for _ in $(seq 1 40); do curl -s --noproxy '*' -o /dev/null http://127.0.0.1:9100/ && break; sleep 1; done
 sleep 3
 sed -i -e 's|^BACKUP_S3_ENDPOINT=.*|BACKUP_S3_ENDPOINT=http://127.0.0.1:9100|' -e 's|^BACKUP_S3_BUCKET=.*|BACKUP_S3_BUCKET=yedek|' \

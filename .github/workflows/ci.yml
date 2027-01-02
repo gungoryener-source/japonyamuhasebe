@@ -98,6 +98,7 @@ jobs:
           retention-days: 7
   sakura:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - name: Sakura kurulumu (deploy/) — kurulum, yedek, geri yükleme, Render'dan taşıma
