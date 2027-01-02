@@ -31,6 +31,10 @@ Canlıya alma kontrolü: `GET /admin/config-check` (kökte, `/api/v1` değil; ya
 
 Para birimi tamsayı yen. Hatalar: 400 (doğrulama), 401 (token), 404, 422 (şema).
 | GET | `/pl?year=` | 青色申告決算書 (損益計算書) özeti: 売上, kalem bazında 経費, 所得 |
+| GET | `/pl/monthly?start=YYYY-MM` | 月次損益計算書 (T-084, `bot/monthly_pl.py`): kalem × 12 ay (`sales` müşteri bazında, `outsourcing`, `expenses`, `other_income`), `totals`, `checks` (証憑なし, 未記帳の入出金, 重複候補, 記録のない月). `start` yoksa defterin 会計年度 ayarı. 1月 başlangıçta toplam `/pl` ile aynı |
+| GET | `/reports/monthly-pl.xlsx?start=YYYY-MM` | Aynı tablo Excel (月次損益計算書 / 確認が必要な点 / 仕訳明細) |
+| PUT | `/settings/fiscal-start` | `{month: 1–12}` → `profiles.fiscal_start_month` (0 = ayarsız: 個人 1月, 法人 4月). owner/accountant |
+| GET | `/reports/receipts.zip?month=YYYY-MM` | T-085: ayın fiş görselleri; `2027-01/2027-01-02-土/2027-01-02    0,002,914-福利厚生費-店名.jpg`. En çok 500 görsel (413), görsel yoksa 404 |
 | GET | `/tax/income?year=&blue=650000&social_insurance=&other_deductions=` | 所得税 tahmini. 基礎控除 2025–2027年分 (TAX_RULES §2 ✅); diğer yıllar 409 |
 | PATCH / DELETE | `/entries/{id}` | Kaydı düzelt (tarih, karşı taraf, tutar, kalem, oran, 登録番号) / sil |
 | POST | `/receipts/ocr` | Ham görsel gövdesi (image/*, ≤10MB) → okunan kayıt önerileri (kaydetmez) |
