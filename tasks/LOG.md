@@ -2,6 +2,12 @@
 
 Biçim: `## YYYY-MM-DD HH:MM JST · <rol> · <görev>` + 3–6 satır: ne yapıldı, testler, sonraki adım/engeller.
 
+## 2027-01-02 22:10 JST · developer · Sakura VPS kurulum dosyaları (ürün sahibi kararı)
+- `deploy/` (Docker Compose: PostgreSQL 18 + bot + Caddy/panel), `docs/SAKURA.md`. Barındırma Render → Sakura VPS, alan adı japonyadan.com. Uygulama kodu ve render.yaml değişmedi.
+- Fiş görselleri kalıcı birimde; gece yedeği restic ile R2'ye şifreli; `import-render.sh` Render veritabanını boş kuruluma taşır, dolu veritabanının üzerine yazmaz.
+- Kapı: `deploy/smoke_test.sh` (kurulum, yedek, geri yükleme, PG16 → PG18 taşıma) + PR üzerindeki CI.
+- Açık: gerçek sunucuda kurulum ve LINE webhook geçişi yapılmadı.
+
 ## 2027-01-02 21:45 JST · developer · T-084 düzeltme: satışlar müşteri bazında
 - `店名 請求書0063` gibi adlarda fatura no atılır; canlı veride her fatura ayrı satır oluyordu. Kapı: PR üzerindeki CI.
 
