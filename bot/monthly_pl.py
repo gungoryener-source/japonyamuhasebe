@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import io
+import re
 from datetime import date
 
 import store
@@ -19,6 +20,7 @@ SALES = "売上高"
 TOP_CUSTOMERS = 10
 OTHER_CUSTOMERS = "その他の売上先"
 MAX_LIST = 100
+_INVOICE_SUFFIX = re.compile(r"[\s　]*[（(]?(?:請求書|INV)[\s　]*[-‐No.№:：]*[\s　]*\d[\d-]*[）)]?$")
 NOTE = "税込経理（消費税込みの金額）で集計しています。申告前に税理士・税務署に確認してください。"
 
 
@@ -31,6 +33,11 @@ def default_start(profile: dict, today: date) -> str:
     """今日を含む会計年度の開始月（YYYY-MM）。"""
     m = default_start_month(profile)
     return f"{today.year if today.month >= m else today.year - 1}-{m:02d}"
+
+
+def customer_name(shop: str) -> str:
+    """「株式会社MRF 請求書0063」→「株式会社MRF」。請求書番号ごとに売上先が分かれないようにする。"""
+    return _INVOICE_SUFFIX.sub("", shop) or shop
 
 
 def months_from(start: str) -> list[str]:
@@ -99,7 +106,7 @@ def collect(user_id: str, start: str, assets: list["dep.Asset"], order: list[str
     missing_n = missing_amt = 0
     for e in rows:
         if e["kind"] == "inc":
-            key = ("sales", e["store"]) if e["category"] == SALES else ("other_income", e["category"])
+            key = ("sales", customer_name(e["store"])) if e["category"] == SALES else ("other_income", e["category"])
         else:
             key = ("outsourcing" if e["category"] == OUTSOURCING else "expenses", e["category"])
         g = groups.setdefault(key, {"amounts": [0] * 12, "no_evidence": [0] * 12})

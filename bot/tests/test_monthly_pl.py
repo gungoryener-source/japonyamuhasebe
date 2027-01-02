@@ -79,6 +79,21 @@ def test_customers_over_limit_are_merged(db):
     assert res["totals"]["sales"]["total"] == sum(100 + i for i in range(mp.TOP_CUSTOMERS + 3))
 
 
+@pytest.mark.parametrize("raw,name", [
+    ("株式会社MRF 請求書0063", "株式会社MRF"), ("ナンショー株式会社　請求書 No.71", "ナンショー株式会社"),
+    ("青井商事 INV-2026-0418", "青井商事"), ("青井商事（請求書12）", "青井商事"),
+    ("請求書0063", "請求書0063"), ("徳山工業", "徳山工業"), ("セブン-イレブン 123", "セブン-イレブン 123"), ("請求書作成社", "請求書作成社")])
+def test_customer_name(raw, name):
+    assert mp.customer_name(raw) == name
+
+
+def test_sales_grouped_by_customer_not_invoice(db):
+    add("2025-05-01", "inc", "株式会社MRF 請求書0063", 100, "売上高")
+    add("2025-06-01", "inc", "株式会社MRF 請求書0064", 200, "売上高")
+    res, _ = mp.collect("U", "2025-03", [], ORDER)
+    assert [(x["label"], x["total"]) for x in res["sales"]] == [("株式会社MRF", 300)]
+
+
 def test_duplicates_and_same_image_is_not_duplicate(db):
     for _ in range(2):
         add("2025-06-01", "exp", "給油所", 5000, "燃料費")

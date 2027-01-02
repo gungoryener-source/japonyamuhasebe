@@ -2,6 +2,9 @@
 
 Biçim: `## YYYY-MM-DD HH:MM JST · <rol> · <görev>` + 3–6 satır: ne yapıldı, testler, sonraki adım/engeller.
 
+## 2027-01-02 21:45 JST · developer · T-084 düzeltme: satışlar müşteri bazında
+- `店名 請求書0063` gibi adlarda fatura no atılır; canlı veride her fatura ayrı satır oluyordu. Kapı: PR üzerindeki CI.
+
 ## 2027-01-02 21:10 JST · developer · T-084 月次損益計算書 + T-085 領収書 ZIP (ürün sahibi isteği)
 - `bot/monthly_pl.py`, `GET /pl/monthly`, `/reports/monthly-pl.xlsx`, `PUT /settings/fiscal-start`; `profiles.fiscal_start_month` (yalnızca ekleme). Panel: `/pl/` sayfası (ja/tr/en).
 - Kararlar: 家事按分 ve 減価償却 aylara kümülatif farkla dağıtılır → 1月 başlangıçta toplam `/pl` ile birebir. Excel'de formül yok (önizlemede boş görünmesin); metinler formül olarak çalışmaz.
